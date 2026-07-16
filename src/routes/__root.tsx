@@ -72,10 +72,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         property: "og:description",
         content:
-          "Take the Undertone quiz and unlock your full color palette, best neutrals, and styling notes.",
+          "A personalized color analysis quiz for Indian skin tones. Discover your season, palette, and what to wear.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Undertone — Color analysis built for Indian skin" },
+      { name: "twitter:description", content: "A personalized color analysis quiz for Indian skin tones. Discover your season, palette, and what to wear." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/16cdfa22-611f-4919-9232-a673271e06c7" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/16cdfa22-611f-4919-9232-a673271e06c7" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
