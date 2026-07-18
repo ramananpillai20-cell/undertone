@@ -14,6 +14,7 @@ import { Route as ResultRouteImport } from './routes/result'
 import { Route as ReportRouteImport } from './routes/report'
 import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DevEngineTraceRouteImport } from './routes/dev.engine-trace'
 
 const UnlockRoute = UnlockRouteImport.update({
   id: '/unlock',
@@ -40,6 +41,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DevEngineTraceRoute = DevEngineTraceRouteImport.update({
+  id: '/dev/engine-trace',
+  path: '/dev/engine-trace',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +53,7 @@ export interface FileRoutesByFullPath {
   '/report': typeof ReportRoute
   '/result': typeof ResultRoute
   '/unlock': typeof UnlockRoute
+  '/dev/engine-trace': typeof DevEngineTraceRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +61,7 @@ export interface FileRoutesByTo {
   '/report': typeof ReportRoute
   '/result': typeof ResultRoute
   '/unlock': typeof UnlockRoute
+  '/dev/engine-trace': typeof DevEngineTraceRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,13 +70,27 @@ export interface FileRoutesById {
   '/report': typeof ReportRoute
   '/result': typeof ResultRoute
   '/unlock': typeof UnlockRoute
+  '/dev/engine-trace': typeof DevEngineTraceRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/quiz' | '/report' | '/result' | '/unlock'
+  fullPaths:
+    | '/'
+    | '/quiz'
+    | '/report'
+    | '/result'
+    | '/unlock'
+    | '/dev/engine-trace'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/quiz' | '/report' | '/result' | '/unlock'
-  id: '__root__' | '/' | '/quiz' | '/report' | '/result' | '/unlock'
+  to: '/' | '/quiz' | '/report' | '/result' | '/unlock' | '/dev/engine-trace'
+  id:
+    | '__root__'
+    | '/'
+    | '/quiz'
+    | '/report'
+    | '/result'
+    | '/unlock'
+    | '/dev/engine-trace'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -77,6 +99,7 @@ export interface RootRouteChildren {
   ReportRoute: typeof ReportRoute
   ResultRoute: typeof ResultRoute
   UnlockRoute: typeof UnlockRoute
+  DevEngineTraceRoute: typeof DevEngineTraceRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -116,6 +139,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dev/engine-trace': {
+      id: '/dev/engine-trace'
+      path: '/dev/engine-trace'
+      fullPath: '/dev/engine-trace'
+      preLoaderRoute: typeof DevEngineTraceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -125,6 +155,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReportRoute: ReportRoute,
   ResultRoute: ResultRoute,
   UnlockRoute: UnlockRoute,
+  DevEngineTraceRoute: DevEngineTraceRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
