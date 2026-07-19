@@ -1,9 +1,16 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { MEN_QUESTIONS, WOMEN_QUESTIONS } from "@/lib/undertone/questions";
-import { computeDominantSecondary, seasonFor, tallyScores } from "@/lib/undertone/scoring";
+import {
+  applyAnswer,
+  currentMargins,
+  estimatedTotal,
+  initEngine,
+  nextQuestion,
+  type EngineState,
+} from "@/lib/undertone/engine";
+import type { PoolOption, PoolQuestion, PoolVisual } from "@/lib/undertone/pool";
+import { computeDominantSecondary, seasonFor } from "@/lib/undertone/scoring";
 import { loadSession, updateSession } from "@/lib/undertone/store";
-import type { Option, Question } from "@/lib/undertone/types";
 
 export const Route = createFileRoute("/quiz")({
   component: Quiz,
@@ -11,9 +18,7 @@ export const Route = createFileRoute("/quiz")({
 
 function Quiz() {
   const navigate = useNavigate();
-  const [gender, setGender] = useState<"female" | "male" | null>(null);
-  const [answers, setAnswers] = useState<Record<string, number>>({});
-  const [i, setI] = useState(0);
+  const [state, setState] = useState<EngineState | null>(null);
 
   useEffect(() => {
     const s = loadSession();
@@ -21,38 +26,51 @@ function Quiz() {
       navigate({ to: "/" });
       return;
     }
-    setGender(s.gender);
-    setAnswers(s.answers ?? {});
+    setState(initEngine(s.gender));
   }, [navigate]);
 
-  const questions = useMemo<Question[]>(
-    () => (gender === "male" ? MEN_QUESTIONS : WOMEN_QUESTIONS),
-    [gender],
-  );
+  const q = useMemo(() => (state ? nextQuestion(state) : null), [state]);
 
-  if (!gender) return null;
-  const q = questions[i];
-  const total = questions.length;
-  const progress = ((i) / total) * 100;
+  useEffect(() => {
+    if (!state || q) return;
+    // Complete — compute season and go to result
+    const scores = state.scores;
+    const { dominant, secondary } = computeDominantSecondary(scores);
+    const season = seasonFor(dominant, secondary);
+    updateSession({
+      answers: state.answers,
+      scores,
+      dominant,
+      secondary,
+      season,
+    });
+    navigate({ to: "/result" });
+  }, [state, q, navigate]);
+
+  if (!state || !q) return null;
+
+  const asked = state.askedIds.length;
+  const est = estimatedTotal(state);
+  const progressPct = Math.min(100, ((asked + 0.5) / est) * 100);
 
   const choose = (optIdx: number) => {
-    const nextAnswers = { ...answers, [q.id]: optIdx };
-    setAnswers(nextAnswers);
-    updateSession({ answers: nextAnswers });
-    if (i < total - 1) {
-      setTimeout(() => setI(i + 1), 150);
-    } else {
-      const scores = tallyScores(questions, nextAnswers);
-      const { dominant, secondary } = computeDominantSecondary(scores);
-      const season = seasonFor(dominant, secondary);
-      updateSession({ scores, dominant, secondary, season });
-      navigate({ to: "/result" });
-    }
+    const next = applyAnswer(state, q.id, optIdx);
+    setTimeout(() => setState(next), 120);
   };
 
   const back = () => {
-    if (i === 0) navigate({ to: "/" });
-    else setI(i - 1);
+    if (asked === 0) {
+      navigate({ to: "/" });
+      return;
+    }
+    // Rebuild state up to askedIds.length - 1
+    const gender = state.gender;
+    const trimmedIds = state.askedIds.slice(0, -1);
+    let s = initEngine(gender);
+    for (const id of trimmedIds) {
+      s = applyAnswer(s, id, state.answers[id]);
+    }
+    setState(s);
   };
 
   return (
@@ -66,30 +84,40 @@ function Quiz() {
             ← Back
           </button>
           <div className="ml-auto text-xs tabular-nums text-muted-foreground">
-            {i + 1} / {total}
+            Question {asked + 1}
           </div>
         </div>
 
         <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-muted">
           <div
-            className="h-full bg-primary transition-all duration-300"
-            style={{ width: `${Math.max(4, progress)}%` }}
+            className="h-full bg-primary transition-all duration-500"
+            style={{ width: `${Math.max(6, progressPct)}%` }}
           />
         </div>
 
-        <div key={q.id} className="mt-10 animate-in fade-in slide-in-from-bottom-2 duration-300">
+        <div
+          key={q.id}
+          className="mt-10 animate-in fade-in slide-in-from-bottom-2 duration-300"
+        >
           <h2 className="font-display text-2xl leading-snug sm:text-[26px]">
             {q.prompt}
           </h2>
 
-          {q.visual && <ReferenceVisual kind={q.visual} />}
+          {q.visual && <ReferenceVisual visual={q.visual} />}
 
           <div className="mt-6 space-y-3">
             {q.options.map((opt, idx) => (
-              <OptionButton key={idx} option={opt} onClick={() => choose(idx)} />
+              <OptionButton
+                key={`${q.id}-${idx}`}
+                question={q}
+                option={opt}
+                onClick={() => choose(idx)}
+              />
             ))}
           </div>
         </div>
+
+        <DevMargins state={state} />
 
         <p className="mt-auto pt-10 text-center text-[11px] tracking-widest uppercase text-muted-foreground">
           Undertone
@@ -99,23 +127,38 @@ function Quiz() {
   );
 }
 
-function OptionButton({ option, onClick }: { option: Option; onClick: () => void }) {
+function OptionButton({
+  question,
+  option,
+  onClick,
+}: {
+  question: PoolQuestion;
+  option: PoolOption;
+  onClick: () => void;
+}) {
+  const showSwatch = !!option.swatch;
+  const kind = question.visual?.kind;
+  const isRound =
+    kind === "skin-tones" ||
+    kind === "hair-swatches" ||
+    kind === "eye-swatches";
+
   return (
     <button
       onClick={onClick}
       className="group w-full rounded-2xl border border-border bg-card px-5 py-4 text-left transition hover:border-primary hover:shadow-sm active:scale-[0.995]"
     >
-      <div className="flex items-start gap-4">
-        {option.swatches && (
-          <div className="flex shrink-0 -space-x-2 pt-0.5">
-            {option.swatches.map((hex, i) => (
-              <span
-                key={i}
-                className="h-8 w-8 rounded-full ring-2 ring-card"
-                style={{ backgroundColor: hex }}
-              />
-            ))}
-          </div>
+      <div className="flex items-center gap-4">
+        {showSwatch && (
+          <span
+            className={
+              isRound
+                ? "h-10 w-10 shrink-0 rounded-full ring-2 ring-card shadow-sm"
+                : "h-10 w-10 shrink-0 rounded-md ring-2 ring-card shadow-sm"
+            }
+            style={{ backgroundColor: option.swatch }}
+            aria-hidden
+          />
         )}
         <span className="text-[15px] leading-snug text-foreground">
           {option.label}
@@ -125,26 +168,8 @@ function OptionButton({ option, onClick }: { option: Option; onClick: () => void
   );
 }
 
-function ReferenceVisual({ kind }: { kind: "jewelry" | "hair" | "bw" }) {
-  if (kind === "hair") {
-    const shades = ["#1a120b", "#3b2416", "#5a3a22", "#8a5a2b", "#b9834a"];
-    return (
-      <div className="mt-5 rounded-2xl border border-border bg-card p-4">
-        <p className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">
-          For reference
-        </p>
-        <div className="flex overflow-hidden rounded-lg">
-          {shades.map((c) => (
-            <div key={c} className="h-10 flex-1" style={{ backgroundColor: c }} />
-          ))}
-        </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          Black → dark brown → medium → golden → light brown
-        </p>
-      </div>
-    );
-  }
-  if (kind === "bw") {
+function ReferenceVisual({ visual }: { visual: PoolVisual }) {
+  if (visual.kind === "bw") {
     return (
       <div className="mt-5 flex overflow-hidden rounded-2xl border border-border">
         <div className="h-16 flex-1 bg-black" />
@@ -152,28 +177,66 @@ function ReferenceVisual({ kind }: { kind: "jewelry" | "hair" | "bw" }) {
       </div>
     );
   }
-  // jewelry
-  return (
-    <div className="mt-5 grid grid-cols-2 gap-3">
-      <div className="rounded-2xl border border-border bg-card p-4 text-center">
-        <div
-          className="mx-auto h-16 w-16 rounded-full"
-          style={{
-            background:
-              "radial-gradient(circle at 30% 30%, #ffe27a, #d4a017 60%, #8a6a1e)",
-          }}
-        />
-        <p className="mt-2 text-xs font-medium">Gold</p>
+  if (visual.kind === "row") {
+    // Two color rows to compare bold vs muted
+    const bold = ["#d81b60", "#f57c00", "#1e88e5", "#43a047"];
+    const muted = ["#a8b5a0", "#d4a5a5", "#c9b79c", "#8fa3a8"];
+    return (
+      <div className="mt-5 space-y-3">
+        <div className="flex overflow-hidden rounded-xl">
+          {bold.map((c) => (
+            <div key={c} className="h-10 flex-1" style={{ backgroundColor: c }} />
+          ))}
+        </div>
+        <div className="flex overflow-hidden rounded-xl">
+          {muted.map((c) => (
+            <div key={c} className="h-10 flex-1" style={{ backgroundColor: c }} />
+          ))}
+        </div>
       </div>
-      <div className="rounded-2xl border border-border bg-card p-4 text-center">
+    );
+  }
+  if (visual.kind === "pattern") {
+    return (
+      <div className="mt-5 grid grid-cols-2 gap-3">
         <div
-          className="mx-auto h-16 w-16 rounded-full"
+          className="h-24 rounded-2xl border border-border"
           style={{
             background:
-              "radial-gradient(circle at 30% 30%, #f4f6f8, #c0c6cc 60%, #6f7580)",
+              "repeating-linear-gradient(45deg, #1a1a1a 0 12px, #f4c430 12px 24px)",
           }}
+          aria-label="Bold graphic"
         />
-        <p className="mt-2 text-xs font-medium">Silver</p>
+        <div
+          className="h-24 rounded-2xl border border-border"
+          style={{
+            background:
+              "radial-gradient(circle at 30% 30%, #e6c9b8, transparent 55%), radial-gradient(circle at 70% 60%, #b8c9d6, transparent 60%), radial-gradient(circle at 50% 80%, #d4b8c9, transparent 55%), #f0e6dc",
+          }}
+          aria-label="Soft watercolor"
+        />
+      </div>
+    );
+  }
+  // skin-tones / hair-swatches / eye-swatches:
+  // per-option swatches render inside the buttons themselves, no header block needed.
+  return null;
+}
+
+function DevMargins({ state }: { state: EngineState }) {
+  if (typeof window === "undefined") return null;
+  const search =
+    typeof window !== "undefined" ? window.location.search : "";
+  if (!search.includes("debug=1")) return null;
+  const m = currentMargins(state);
+  return (
+    <div className="mt-6 rounded-lg border border-dashed border-border bg-muted/30 p-3 text-[11px] font-mono text-muted-foreground">
+      <div>asked: {state.askedIds.join(", ") || "—"}</div>
+      <div>
+        margins → T:{m.temperature} D:{m.depth} C:{m.chroma}
+      </div>
+      <div>
+        scores → w:{state.scores.warm} c:{state.scores.cool} l:{state.scores.light} d:{state.scores.dark} b:{state.scores.bright} m:{state.scores.muted}
       </div>
     </div>
   );
