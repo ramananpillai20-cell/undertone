@@ -74,11 +74,11 @@ function unusedByAxis(state: EngineState): Record<PoolAxis, PoolQuestion[]> {
 
 /** Returns the next question to ask, or null when the quiz is complete. */
 export function nextQuestion(state: EngineState): PoolQuestion | null {
-  // 1) Opening set, in order.
+  // 1) Opening set, in order. Skip gender-excluded opening variants.
   for (const id of OPENING_SET) {
     if (!state.askedIds.includes(id)) {
       const q = byId(id);
-      if (q) return q;
+      if (q && (!q.onlyFor || q.onlyFor === state.gender)) return q;
     }
   }
 
