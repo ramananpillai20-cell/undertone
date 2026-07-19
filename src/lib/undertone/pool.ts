@@ -35,15 +35,29 @@ export type PoolQuestion = {
 };
 
 // ---------- TEMPERATURE ----------
-export const T1: PoolQuestion = {
-  id: "T1",
+export const T1_F: PoolQuestion = {
+  id: "T1_F",
   axis: "temperature",
+  onlyFor: "female",
   prompt: "Does your makeup or sunscreen turn orange, or turn gray, by evening?",
   options: [
     { label: "Orange", deltas: { warm: 2 } },
     { label: "Gray", deltas: { cool: 2 } },
     { label: "No change", deltas: { warm: 1, cool: 1 } },
     { label: "Skip", skip: true },
+  ],
+};
+
+export const T1_M: PoolQuestion = {
+  id: "T1_M",
+  axis: "temperature",
+  onlyFor: "male",
+  prompt: "After a day out in the sun (no sunscreen, or a tinted sunscreen), what happens to your skin?",
+  options: [
+    { label: "Looks a bit more golden/orange by evening", deltas: { warm: 2 } },
+    { label: "Looks a bit gray or dull, doesn't really warm up", deltas: { cool: 2 } },
+    { label: "Doesn't change much", deltas: { warm: 1, cool: 1 } },
+    { label: "Never paid attention", skip: true },
   ],
 };
 
@@ -235,12 +249,12 @@ export const C5: PoolQuestion = {
 };
 
 export const ALL_QUESTIONS: PoolQuestion[] = [
-  T1, T2, T3, T4, T5, T6, T7,
+  T1_F, T1_M, T2, T3, T4, T5, T6, T7,
   D1, D2, D3, D4,
   C1, C2, C3, C4, C5,
 ];
 
-export const OPENING_SET: string[] = ["T1", "T2", "D1", "D2"];
+export const OPENING_SET: string[] = ["T1_F", "T1_M", "T2", "D1", "D2"];
 
 export function poolForGender(gender: Gender): PoolQuestion[] {
   return ALL_QUESTIONS.filter((q) => !q.onlyFor || q.onlyFor === gender);

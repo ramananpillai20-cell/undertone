@@ -5,7 +5,7 @@
 // (or null when the quiz is complete).
 //
 // Rules (spec Part 1):
-//   - Opening set: T1, T2, D1, D2 asked first, in that order.
+//   - Opening set: gendered T1 (T1_F or T1_M), T2, D1, D2 asked first, in that order.
 //   - After opening: pick axis with LOWEST current margin. Ties broken
 //     by priority: chroma > temperature > depth.
 //   - Skip any axis whose margin >= 4 (resolved), UNLESS every other
@@ -74,11 +74,11 @@ function unusedByAxis(state: EngineState): Record<PoolAxis, PoolQuestion[]> {
 
 /** Returns the next question to ask, or null when the quiz is complete. */
 export function nextQuestion(state: EngineState): PoolQuestion | null {
-  // 1) Opening set, in order.
+  // 1) Opening set, in order. Skip gender-excluded opening variants.
   for (const id of OPENING_SET) {
     if (!state.askedIds.includes(id)) {
       const q = byId(id);
-      if (q) return q;
+      if (q && (!q.onlyFor || q.onlyFor === state.gender)) return q;
     }
   }
 
