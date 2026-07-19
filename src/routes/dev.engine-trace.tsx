@@ -12,7 +12,7 @@ function EngineTracePage() {
     <div style={{ padding: 24, fontFamily: "ui-monospace, Menlo, monospace", fontSize: 12, lineHeight: 1.4, background: "#fafaf7", color: "#111", minHeight: "100vh" }}>
       <h1 style={{ fontFamily: "Fraunces, serif", fontSize: 28, marginBottom: 4 }}>Adaptive Engine — Stage 1 Trace</h1>
       <p style={{ marginBottom: 24, color: "#666" }}>
-        Rules: opening set T1→T2→D1→D2, then pick axis with lowest margin (ties: chroma → temperature → depth). Resolved ≥4. Min 8 / Max 16.
+        Rules: opening set T1_F/T1_M→T2→D1→D2, then pick axis with lowest margin (ties: chroma → temperature → depth). Resolved ≥4. Min 8 / Max 16.
       </p>
       {results.map((r) => (
         <section key={r.scenario} style={{ marginBottom: 32, background: "#fff", padding: 16, border: "1px solid #e5e0d5", borderRadius: 8 }}>
