@@ -35,15 +35,29 @@ export type PoolQuestion = {
 };
 
 // ---------- TEMPERATURE ----------
-export const T1: PoolQuestion = {
-  id: "T1",
+export const T1_F: PoolQuestion = {
+  id: "T1_F",
   axis: "temperature",
+  onlyFor: "female",
   prompt: "Does your makeup or sunscreen turn orange, or turn gray, by evening?",
   options: [
     { label: "Orange", deltas: { warm: 2 } },
     { label: "Gray", deltas: { cool: 2 } },
     { label: "No change", deltas: { warm: 1, cool: 1 } },
     { label: "Skip", skip: true },
+  ],
+};
+
+export const T1_M: PoolQuestion = {
+  id: "T1_M",
+  axis: "temperature",
+  onlyFor: "male",
+  prompt: "After a day out in the sun (no sunscreen, or a tinted sunscreen), what happens to your skin?",
+  options: [
+    { label: "Looks a bit more golden/orange by evening", deltas: { warm: 2 } },
+    { label: "Looks a bit gray or dull, doesn't really warm up", deltas: { cool: 2 } },
+    { label: "Doesn't change much", deltas: { warm: 1, cool: 1 } },
+    { label: "Never paid attention", skip: true },
   ],
 };
 
