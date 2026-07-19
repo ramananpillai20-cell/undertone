@@ -5,7 +5,7 @@
 // (or null when the quiz is complete).
 //
 // Rules (spec Part 1):
-//   - Opening set: T1, T2, D1, D2 asked first, in that order.
+//   - Opening set: gendered T1 (T1_F or T1_M), T2, D1, D2 asked first, in that order.
 //   - After opening: pick axis with LOWEST current margin. Ties broken
 //     by priority: chroma > temperature > depth.
 //   - Skip any axis whose margin >= 4 (resolved), UNLESS every other
