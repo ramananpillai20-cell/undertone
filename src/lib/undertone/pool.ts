@@ -249,12 +249,12 @@ export const C5: PoolQuestion = {
 };
 
 export const ALL_QUESTIONS: PoolQuestion[] = [
-  T1, T2, T3, T4, T5, T6, T7,
+  T1_F, T1_M, T2, T3, T4, T5, T6, T7,
   D1, D2, D3, D4,
   C1, C2, C3, C4, C5,
 ];
 
-export const OPENING_SET: string[] = ["T1", "T2", "D1", "D2"];
+export const OPENING_SET: string[] = ["T1_F", "T1_M", "T2", "D1", "D2"];
 
 export function poolForGender(gender: Gender): PoolQuestion[] {
   return ALL_QUESTIONS.filter((q) => !q.onlyFor || q.onlyFor === gender);
