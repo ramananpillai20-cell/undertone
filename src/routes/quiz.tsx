@@ -45,6 +45,21 @@ function Quiz() {
       secondary,
       season,
     });
+    // Log completion for analytics (fire-and-forget)
+    supabase
+      .from("quiz_sessions")
+      .insert({
+        gender: state.gender,
+        completed: true,
+        season,
+        dominant,
+        secondary,
+        user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
+        referrer: typeof document !== "undefined" ? document.referrer || null : null,
+      })
+      .then(({ error }) => {
+        if (error) console.warn("quiz_sessions insert failed", error.message);
+      });
     navigate({ to: "/result" });
   }, [state, q, navigate]);
 
