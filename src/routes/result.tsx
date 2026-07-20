@@ -55,10 +55,13 @@ function Result() {
           <p className="mt-2 text-sm text-muted-foreground">
             Unlock your complete Undertone report.
           </p>
-          <div className="mt-5 flex items-baseline justify-center gap-1">
-            <span className="font-display text-4xl">₹149</span>
-            <span className="text-sm text-muted-foreground">one-time</span>
+          <div className="mt-5 flex items-baseline justify-center gap-2">
+            <span className="font-display text-4xl text-primary">₹199</span>
+            <span className="text-lg text-muted-foreground line-through">₹599</span>
           </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            You save ₹400 (66% off)
+          </p>
           <button
             onClick={() => navigate({ to: "/unlock" })}
             className="mt-5 inline-flex w-full items-center justify-center rounded-full bg-primary px-5 py-3.5 text-sm font-medium text-primary-foreground transition hover:opacity-95 active:scale-[0.99]"
