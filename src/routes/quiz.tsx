@@ -11,6 +11,7 @@ import {
 import type { PoolOption, PoolQuestion, PoolVisual } from "@/lib/undertone/pool";
 import { computeDominantSecondary, seasonFor } from "@/lib/undertone/scoring";
 import { loadSession, updateSession } from "@/lib/undertone/store";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/quiz")({
   component: Quiz,
