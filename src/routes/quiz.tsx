@@ -11,6 +11,7 @@ import {
 import type { PoolOption, PoolQuestion, PoolVisual } from "@/lib/undertone/pool";
 import { computeDominantSecondary, seasonFor } from "@/lib/undertone/scoring";
 import { loadSession, updateSession } from "@/lib/undertone/store";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/quiz")({
   component: Quiz,
@@ -44,6 +45,21 @@ function Quiz() {
       secondary,
       season,
     });
+    // Log completion for analytics (fire-and-forget)
+    supabase
+      .from("quiz_sessions")
+      .insert({
+        gender: state.gender,
+        completed: true,
+        season,
+        dominant,
+        secondary,
+        user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
+        referrer: typeof document !== "undefined" ? document.referrer || null : null,
+      })
+      .then(({ error }) => {
+        if (error) console.warn("quiz_sessions insert failed", error.message);
+      });
     navigate({ to: "/result" });
   }, [state, q, navigate]);
 
