@@ -14,7 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      quiz_sessions: {
+        Row: {
+          completed: boolean
+          completed_at: string | null
+          created_at: string
+          dominant: string | null
+          gender: string
+          id: string
+          referrer: string | null
+          season: string | null
+          secondary: string | null
+          user_agent: string | null
+        }
+        Insert: {
+          completed?: boolean
+          completed_at?: string | null
+          created_at?: string
+          dominant?: string | null
+          gender: string
+          id?: string
+          referrer?: string | null
+          season?: string | null
+          secondary?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          completed?: boolean
+          completed_at?: string | null
+          created_at?: string
+          dominant?: string | null
+          gender?: string
+          id?: string
+          referrer?: string | null
+          season?: string | null
+          secondary?: string | null
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
