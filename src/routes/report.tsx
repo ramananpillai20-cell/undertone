@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Share2, Download } from "lucide-react";
 import { SEASONS, traitExplanation } from "@/lib/undertone/seasons";
 import { loadSession, resetSession } from "@/lib/undertone/store";
 import type { Trait } from "@/lib/undertone/types";
@@ -15,6 +16,9 @@ function Report() {
     dominant: Trait;
     secondary: Trait;
   } | null>(null);
+  const [shareMsg, setShareMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const cardRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const s = loadSession();
@@ -27,6 +31,80 @@ function Report() {
 
   if (!state) return null;
   const info = SEASONS[state.season];
+
+  const renderCardBlob = async (): Promise<{ blob: Blob; file: File } | null> => {
+    if (!cardRef.current) return null;
+    const { default: html2canvas } = await import("html2canvas");
+    const canvas = await html2canvas(cardRef.current, {
+      backgroundColor: null,
+      scale: 2,
+      useCORS: true,
+    });
+    const blob: Blob | null = await new Promise((resolve) =>
+      canvas.toBlob((b) => resolve(b), "image/png"),
+    );
+    if (!blob) return null;
+    const file = new File([blob], `undertone-${info.name.replace(/\s+/g, "-").toLowerCase()}.png`, {
+      type: "image/png",
+    });
+    return { blob, file };
+  };
+
+  const handleShareCard = async () => {
+    setBusy(true);
+    try {
+      const result = await renderCardBlob();
+      if (!result) throw new Error("render failed");
+      const { blob, file } = result;
+      const nav = typeof navigator !== "undefined" ? navigator : undefined;
+      const shareData = {
+        files: [file],
+        title: "My Undertone season",
+        text: `I'm a ${info.name} on Undertone — find your color season!`,
+      };
+      if (nav?.canShare?.({ files: [file] }) && nav.share) {
+        await nav.share(shareData);
+        return;
+      }
+      // Fallback: download the PNG
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setShareMsg("Image downloaded");
+      setTimeout(() => setShareMsg(null), 2200);
+    } catch {
+      setShareMsg("Share failed");
+      setTimeout(() => setShareMsg(null), 2200);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDownload = async () => {
+    setBusy(true);
+    try {
+      const result = await renderCardBlob();
+      if (!result) throw new Error("render failed");
+      const url = URL.createObjectURL(result.blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = result.file.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setShareMsg("Download failed");
+      setTimeout(() => setShareMsg(null), 2200);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <main className="min-h-screen bg-background">
@@ -42,7 +120,6 @@ function Report() {
           </p>
         </header>
 
-        {/* Full palette */}
         <section className="mt-10">
           <SectionLabel>Your palette</SectionLabel>
           <div className="mt-3 grid grid-cols-5 gap-2">
@@ -74,14 +151,35 @@ function Report() {
           <p className="mt-2 text-sm text-foreground/90">{info.avoid}</p>
         </section>
 
-        {/* Share card */}
         <section className="mt-10">
           <SectionLabel>Share card</SectionLabel>
           <p className="mt-1 text-xs text-muted-foreground">
-            Screenshot-friendly, sized for a 9:16 Instagram story.
+            Share to Instagram Stories, WhatsApp, or save as an image.
           </p>
           <div className="mt-4 flex justify-center">
-            <ShareCard season={info} />
+            <ShareCard ref={cardRef} season={info} />
+          </div>
+
+          <div className="mt-5 flex flex-col gap-3">
+            <button
+              onClick={handleShareCard}
+              disabled={busy}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3.5 text-sm font-medium text-primary-foreground transition hover:opacity-95 active:scale-[0.99] disabled:opacity-60"
+            >
+              <Share2 className="h-4 w-4" aria-hidden />
+              {busy ? "Preparing…" : "Share card"}
+            </button>
+            <button
+              onClick={handleDownload}
+              disabled={busy}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-border bg-card px-5 py-3 text-sm text-foreground transition hover:border-primary disabled:opacity-60"
+            >
+              <Download className="h-4 w-4" aria-hidden />
+              Download image
+            </button>
+            {shareMsg && (
+              <p className="text-center text-xs text-muted-foreground">{shareMsg}</p>
+            )}
           </div>
         </section>
 
@@ -134,53 +232,67 @@ function InfoCard({
   );
 }
 
-function ShareCard({ season }: { season: (typeof SEASONS)[string] }) {
-  return (
-    <div
-      className="relative w-[280px] overflow-hidden rounded-3xl border border-border"
-      style={{
-        aspectRatio: "9 / 16",
-        background:
-          "linear-gradient(160deg, oklch(0.98 0.01 82), oklch(0.94 0.03 60))",
-      }}
-    >
-      <div className="flex h-full flex-col p-6">
-        <p className="text-[10px] tracking-[0.3em] uppercase text-muted-foreground">
-          Undertone
-        </p>
-        <div className="mt-2">
-          <p className="font-display text-[34px] leading-[1.05]">{season.name}</p>
-          <p className="mt-1 font-display text-sm text-primary">{season.subtitle}</p>
-        </div>
-
-        <div className="mt-5 grid grid-cols-5 gap-1.5">
-          {season.palette.map((c) => (
-            <div
-              key={c.hex}
-              className="aspect-[2/3] rounded-md"
-              style={{
-                backgroundColor: c.hex,
-                boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.06)",
-              }}
-            />
-          ))}
-        </div>
-
-        <div className="mt-auto space-y-2 text-[11px] leading-snug text-foreground/80">
-          <p>
-            <span className="text-muted-foreground">Statement · </span>
-            {season.statement}
+const ShareCard = (() => {
+  const Inner = (
+    { season }: { season: (typeof SEASONS)[string] },
+    ref: React.Ref<HTMLDivElement>,
+  ) => {
+    return (
+      <div
+        ref={ref}
+        className="relative w-[280px] overflow-hidden rounded-3xl border border-border"
+        style={{
+          aspectRatio: "9 / 16",
+          background:
+            "linear-gradient(160deg, oklch(0.98 0.01 82), oklch(0.94 0.03 60))",
+        }}
+      >
+        <div className="flex h-full flex-col p-6">
+          <p className="text-[10px] tracking-[0.3em] uppercase text-muted-foreground">
+            Undertone
           </p>
-          <p>
-            <span className="text-muted-foreground">Metal · </span>
-            {season.metal}
+          <div className="mt-2">
+            <p className="font-display text-[34px] leading-[1.05]">{season.name}</p>
+            <p className="mt-1 font-display text-sm text-primary">{season.subtitle}</p>
+          </div>
+
+          <div className="mt-5 grid grid-cols-5 gap-1.5">
+            {season.palette.map((c) => (
+              <div
+                key={c.hex}
+                className="aspect-[2/3] rounded-md"
+                style={{
+                  backgroundColor: c.hex,
+                  boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.06)",
+                }}
+              />
+            ))}
+          </div>
+
+          <div className="mt-auto space-y-2 text-[11px] leading-snug text-foreground/80">
+            <p>
+              <span className="text-muted-foreground">Statement · </span>
+              {season.statement}
+            </p>
+            <p>
+              <span className="text-muted-foreground">Metal · </span>
+              {season.metal}
+            </p>
+          </div>
+
+          <p className="mt-4 text-[9px] tracking-[0.3em] uppercase text-muted-foreground">
+            undertone · color analysis
           </p>
         </div>
-
-        <p className="mt-4 text-[9px] tracking-[0.3em] uppercase text-muted-foreground">
-          undertone · color analysis
-        </p>
       </div>
-    </div>
+    );
+  };
+  return Object.assign(
+    // eslint-disable-next-line react/display-name
+    (React_forwardRef(Inner)),
+    { displayName: "ShareCard" },
   );
-}
+})();
+
+// Local forwardRef import shim to avoid re-importing at top with existing style
+import { forwardRef as React_forwardRef } from "react";
