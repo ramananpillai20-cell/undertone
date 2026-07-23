@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import { Share2, Download } from "lucide-react";
 import { SEASONS, traitExplanation } from "@/lib/undertone/seasons";
 import { loadSession, resetSession } from "@/lib/undertone/store";
