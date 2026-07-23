@@ -232,11 +232,8 @@ function InfoCard({
   );
 }
 
-const ShareCard = (() => {
-  const Inner = (
-    { season }: { season: (typeof SEASONS)[string] },
-    ref: React.Ref<HTMLDivElement>,
-  ) => {
+const ShareCard = forwardRef<HTMLDivElement, { season: (typeof SEASONS)[string] }>(
+  function ShareCard({ season }, ref) {
     return (
       <div
         ref={ref}
@@ -286,13 +283,6 @@ const ShareCard = (() => {
         </div>
       </div>
     );
-  };
-  return Object.assign(
-    // eslint-disable-next-line react/display-name
-    (React_forwardRef(Inner)),
-    { displayName: "ShareCard" },
-  );
-})();
+  },
+);
 
-// Local forwardRef import shim to avoid re-importing at top with existing style
-import { forwardRef as React_forwardRef } from "react";
