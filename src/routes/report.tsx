@@ -180,8 +180,20 @@ function Report() {
             Share to Instagram Stories, WhatsApp, or save as an image.
           </p>
           <div className="mt-4 flex justify-center">
-            <ShareCard ref={cardRef} season={info} />
+            {/* Scoped overrides so html2canvas never sees an oklch() value
+                inherited from the global `* { border-color: var(--border) }`
+                rule or any Tailwind color utility. */}
+            <style>{`
+              .share-card, .share-card * {
+                border-color: #d9cfc0 !important;
+                text-decoration-color: #3a2e22 !important;
+              }
+            `}</style>
+            <div className="share-card">
+              <ShareCard ref={cardRef} season={info} />
+            </div>
           </div>
+
 
           <div className="mt-5 flex flex-col gap-3">
             <button
