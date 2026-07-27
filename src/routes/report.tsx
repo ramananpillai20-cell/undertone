@@ -19,6 +19,8 @@ function Report() {
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const cachedRef = useRef<{ blob: Blob; file: File } | null>(null);
+  const [, setCardReady] = useState(false);
 
   useEffect(() => {
     const s = loadSession();
@@ -29,44 +31,63 @@ function Report() {
     setState({ season: s.season, dominant: s.dominant, secondary: s.secondary });
   }, [navigate]);
 
-  if (!state) return null;
-  const info = SEASONS[state.season];
+  const info = state ? SEASONS[state.season] : null;
 
-  const renderCardBlob = async (): Promise<{ blob: Blob; file: File } | null> => {
-    if (!cardRef.current) return null;
-    const { default: html2canvas } = await import("html2canvas");
-    const canvas = await html2canvas(cardRef.current, {
-      backgroundColor: null,
-      scale: 2,
-      useCORS: true,
-    });
-    const blob: Blob | null = await new Promise((resolve) =>
-      canvas.toBlob((b) => resolve(b), "image/png"),
-    );
-    if (!blob) return null;
-    const file = new File([blob], `undertone-${info.name.replace(/\s+/g, "-").toLowerCase()}.png`, {
-      type: "image/png",
-    });
-    return { blob, file };
-  };
+  // Pre-render share-card PNG once mounted so click handlers can call
+  // navigator.share() with a cached file (browsers block share() when it's
+  // invoked after a long async gap after the user gesture).
+  useEffect(() => {
+    if (!info || !cardRef.current) return;
+    let cancelled = false;
+    const run = async () => {
+      try {
+        const { default: html2canvas } = await import("html2canvas");
+        if (cancelled || !cardRef.current) return;
+        const canvas = await html2canvas(cardRef.current, {
+          backgroundColor: "#faf5ec",
+          scale: 2,
+          useCORS: true,
+          logging: false,
+        });
+        const blob: Blob | null = await new Promise((resolve) =>
+          canvas.toBlob((b) => resolve(b), "image/png"),
+        );
+        if (!blob || cancelled) return;
+        const file = new File(
+          [blob],
+          `undertone-${info.name.replace(/\s+/g, "-").toLowerCase()}.png`,
+          { type: "image/png" },
+        );
+        cachedRef.current = { blob, file };
+        setCardReady(true);
+      } catch (e) {
+        console.error("[share-card] pre-render failed", e);
+      }
+    };
+    const t = setTimeout(run, 200);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [info]);
+
+  if (!state || !info) return null;
 
   const handleShareCard = async () => {
     setBusy(true);
     try {
-      const result = await renderCardBlob();
-      if (!result) throw new Error("render failed");
-      const { blob, file } = result;
+      const cached = cachedRef.current;
+      if (!cached) throw new Error("card not ready");
+      const { blob, file } = cached;
       const nav = typeof navigator !== "undefined" ? navigator : undefined;
-      const shareData = {
-        files: [file],
-        title: "My Undertone season",
-        text: `I'm a ${info.name} on Undertone — find your color season!`,
-      };
       if (nav?.canShare?.({ files: [file] }) && nav.share) {
-        await nav.share(shareData);
+        await nav.share({
+          files: [file],
+          title: "My Undertone season",
+          text: `I'm a ${info.name} on Undertone — find your color season!`,
+        });
         return;
       }
-      // Fallback: download the PNG
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -77,7 +98,8 @@ function Report() {
       URL.revokeObjectURL(url);
       setShareMsg("Image downloaded");
       setTimeout(() => setShareMsg(null), 2200);
-    } catch {
+    } catch (e) {
+      console.error("[share-card] share failed", e);
       setShareMsg("Share failed");
       setTimeout(() => setShareMsg(null), 2200);
     } finally {
@@ -88,17 +110,18 @@ function Report() {
   const handleDownload = async () => {
     setBusy(true);
     try {
-      const result = await renderCardBlob();
-      if (!result) throw new Error("render failed");
-      const url = URL.createObjectURL(result.blob);
+      const cached = cachedRef.current;
+      if (!cached) throw new Error("card not ready");
+      const url = URL.createObjectURL(cached.blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = result.file.name;
+      a.download = cached.file.name;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-    } catch {
+    } catch (e) {
+      console.error("[share-card] download failed", e);
       setShareMsg("Download failed");
       setTimeout(() => setShareMsg(null), 2200);
     } finally {
