@@ -26,7 +26,6 @@ function Result() {
   if (!season) return null;
   const info = SEASONS[season];
   const vibe = SEASON_VIBES[season] ?? "Your Palette";
-  const teaserSwatches = info.palette.slice(0, 4);
 
   const handleShare = async () => {
     const url = typeof window !== "undefined" ? window.location.origin : "";
@@ -66,20 +65,23 @@ function Result() {
           {info.teaser}
         </p>
 
-        <div className="relative mt-10">
+        <div className="relative mt-10 aspect-[4/3] overflow-hidden rounded-2xl ring-1 ring-border">
           <div
-            className="grid grid-cols-4 gap-3"
-            style={{ filter: "blur(10px) saturate(0.4)" }}
             aria-hidden
-          >
-            {teaserSwatches.map((s) => (
-              <div
-                key={s.hex}
-                className="swatch-block aspect-[3/4]"
-                style={{ backgroundColor: s.hex }}
-              />
-            ))}
-          </div>
+            className="absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(135deg, #E8DFD3 0%, #D8CFC1 25%, #C9BEB0 50%, #BDB2A3 75%, #ADA294 100%)",
+            }}
+          />
+          <div
+            aria-hidden
+            className="absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(circle at 30% 30%, rgba(255,255,255,0.35), transparent 55%), radial-gradient(circle at 75% 70%, rgba(0,0,0,0.12), transparent 55%)",
+            }}
+          />
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div className="flex items-center gap-2 rounded-full bg-background/85 px-4 py-2 shadow-sm ring-1 ring-border backdrop-blur-sm">
               <Lock className="h-4 w-4 text-primary" aria-hidden />
