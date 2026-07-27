@@ -19,6 +19,8 @@ function Report() {
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const cachedRef = useRef<{ blob: Blob; file: File } | null>(null);
+  const [, setCardReady] = useState(false);
 
   useEffect(() => {
     const s = loadSession();
@@ -29,44 +31,63 @@ function Report() {
     setState({ season: s.season, dominant: s.dominant, secondary: s.secondary });
   }, [navigate]);
 
-  if (!state) return null;
-  const info = SEASONS[state.season];
+  const info = state ? SEASONS[state.season] : null;
 
-  const renderCardBlob = async (): Promise<{ blob: Blob; file: File } | null> => {
-    if (!cardRef.current) return null;
-    const { default: html2canvas } = await import("html2canvas");
-    const canvas = await html2canvas(cardRef.current, {
-      backgroundColor: null,
-      scale: 2,
-      useCORS: true,
-    });
-    const blob: Blob | null = await new Promise((resolve) =>
-      canvas.toBlob((b) => resolve(b), "image/png"),
-    );
-    if (!blob) return null;
-    const file = new File([blob], `undertone-${info.name.replace(/\s+/g, "-").toLowerCase()}.png`, {
-      type: "image/png",
-    });
-    return { blob, file };
-  };
+  // Pre-render share-card PNG once mounted so click handlers can call
+  // navigator.share() with a cached file (browsers block share() when it's
+  // invoked after a long async gap after the user gesture).
+  useEffect(() => {
+    if (!info || !cardRef.current) return;
+    let cancelled = false;
+    const run = async () => {
+      try {
+        const { default: html2canvas } = await import("html2canvas");
+        if (cancelled || !cardRef.current) return;
+        const canvas = await html2canvas(cardRef.current, {
+          backgroundColor: "#faf5ec",
+          scale: 2,
+          useCORS: true,
+          logging: false,
+        });
+        const blob: Blob | null = await new Promise((resolve) =>
+          canvas.toBlob((b) => resolve(b), "image/png"),
+        );
+        if (!blob || cancelled) return;
+        const file = new File(
+          [blob],
+          `undertone-${info.name.replace(/\s+/g, "-").toLowerCase()}.png`,
+          { type: "image/png" },
+        );
+        cachedRef.current = { blob, file };
+        setCardReady(true);
+      } catch (e) {
+        console.error("[share-card] pre-render failed", e);
+      }
+    };
+    const t = setTimeout(run, 200);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [info]);
+
+  if (!state || !info) return null;
 
   const handleShareCard = async () => {
     setBusy(true);
     try {
-      const result = await renderCardBlob();
-      if (!result) throw new Error("render failed");
-      const { blob, file } = result;
+      const cached = cachedRef.current;
+      if (!cached) throw new Error("card not ready");
+      const { blob, file } = cached;
       const nav = typeof navigator !== "undefined" ? navigator : undefined;
-      const shareData = {
-        files: [file],
-        title: "My Undertone season",
-        text: `I'm a ${info.name} on Undertone — find your color season!`,
-      };
       if (nav?.canShare?.({ files: [file] }) && nav.share) {
-        await nav.share(shareData);
+        await nav.share({
+          files: [file],
+          title: "My Undertone season",
+          text: `I'm a ${info.name} on Undertone — find your color season!`,
+        });
         return;
       }
-      // Fallback: download the PNG
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -77,7 +98,8 @@ function Report() {
       URL.revokeObjectURL(url);
       setShareMsg("Image downloaded");
       setTimeout(() => setShareMsg(null), 2200);
-    } catch {
+    } catch (e) {
+      console.error("[share-card] share failed", e);
       setShareMsg("Share failed");
       setTimeout(() => setShareMsg(null), 2200);
     } finally {
@@ -88,17 +110,18 @@ function Report() {
   const handleDownload = async () => {
     setBusy(true);
     try {
-      const result = await renderCardBlob();
-      if (!result) throw new Error("render failed");
-      const url = URL.createObjectURL(result.blob);
+      const cached = cachedRef.current;
+      if (!cached) throw new Error("card not ready");
+      const url = URL.createObjectURL(cached.blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = result.file.name;
+      a.download = cached.file.name;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-    } catch {
+    } catch (e) {
+      console.error("[share-card] download failed", e);
       setShareMsg("Download failed");
       setTimeout(() => setShareMsg(null), 2200);
     } finally {
@@ -157,8 +180,20 @@ function Report() {
             Share to Instagram Stories, WhatsApp, or save as an image.
           </p>
           <div className="mt-4 flex justify-center">
-            <ShareCard ref={cardRef} season={info} />
+            {/* Scoped overrides so html2canvas never sees an oklch() value
+                inherited from the global `* { border-color: var(--border) }`
+                rule or any Tailwind color utility. */}
+            <style>{`
+              .share-card, .share-card * {
+                border-color: #d9cfc0 !important;
+                text-decoration-color: #3a2e22 !important;
+              }
+            `}</style>
+            <div className="share-card">
+              <ShareCard ref={cardRef} season={info} />
+            </div>
           </div>
+
 
           <div className="mt-5 flex flex-col gap-3">
             <button
@@ -232,33 +267,51 @@ function InfoCard({
   );
 }
 
+// ShareCard uses only hex/rgb colors (no oklch, no Tailwind color tokens)
+// because html2canvas cannot parse oklch() and throws
+// "Attempting to parse an unsupported color function 'oklch'".
+const INK = "#3a2e22";
+const CREAM = "#faf5ec";
+const CLAY = "#b96a3d";
+const MUTED = "#8a7a68";
+const BORDER = "#d9cfc0";
+
 const ShareCard = forwardRef<HTMLDivElement, { season: (typeof SEASONS)[string] }>(
   function ShareCard({ season }, ref) {
     return (
       <div
         ref={ref}
-        className="relative w-[280px] overflow-hidden rounded-3xl border border-border"
         style={{
+          width: 280,
           aspectRatio: "9 / 16",
-          background:
-            "linear-gradient(160deg, oklch(0.98 0.01 82), oklch(0.94 0.03 60))",
+          borderRadius: 24,
+          overflow: "hidden",
+          border: `1px solid ${BORDER}`,
+          background: `linear-gradient(160deg, ${CREAM}, #f0e4d1)`,
+          color: INK,
+          fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
         }}
       >
-        <div className="flex h-full flex-col p-6">
-          <p className="text-[10px] tracking-[0.3em] uppercase text-muted-foreground">
+        <div style={{ display: "flex", flexDirection: "column", height: "100%", padding: 24 }}>
+          <p style={{ fontSize: 10, letterSpacing: "0.3em", textTransform: "uppercase", color: MUTED, margin: 0 }}>
             Undertone
           </p>
-          <div className="mt-2">
-            <p className="font-display text-[34px] leading-[1.05]">{season.name}</p>
-            <p className="mt-1 font-display text-sm text-primary">{season.subtitle}</p>
+          <div style={{ marginTop: 8 }}>
+            <p style={{ fontFamily: "Fraunces, ui-serif, Georgia, serif", fontSize: 34, lineHeight: 1.05, margin: 0, color: INK }}>
+              {season.name}
+            </p>
+            <p style={{ fontFamily: "Fraunces, ui-serif, Georgia, serif", fontSize: 14, marginTop: 4, color: CLAY }}>
+              {season.subtitle}
+            </p>
           </div>
 
-          <div className="mt-5 grid grid-cols-5 gap-1.5">
+          <div style={{ marginTop: 20, display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 6 }}>
             {season.palette.map((c) => (
               <div
                 key={c.hex}
-                className="aspect-[2/3] rounded-md"
                 style={{
+                  aspectRatio: "2 / 3",
+                  borderRadius: 6,
                   backgroundColor: c.hex,
                   boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.06)",
                 }}
@@ -266,18 +319,18 @@ const ShareCard = forwardRef<HTMLDivElement, { season: (typeof SEASONS)[string] 
             ))}
           </div>
 
-          <div className="mt-auto space-y-2 text-[11px] leading-snug text-foreground/80">
-            <p>
-              <span className="text-muted-foreground">Statement · </span>
+          <div style={{ marginTop: "auto", fontSize: 11, lineHeight: 1.35, color: INK }}>
+            <p style={{ margin: "0 0 8px 0" }}>
+              <span style={{ color: MUTED }}>Statement · </span>
               {season.statement}
             </p>
-            <p>
-              <span className="text-muted-foreground">Metal · </span>
+            <p style={{ margin: 0 }}>
+              <span style={{ color: MUTED }}>Metal · </span>
               {season.metal}
             </p>
           </div>
 
-          <p className="mt-4 text-[9px] tracking-[0.3em] uppercase text-muted-foreground">
+          <p style={{ marginTop: 16, fontSize: 9, letterSpacing: "0.3em", textTransform: "uppercase", color: MUTED }}>
             undertone · color analysis
           </p>
         </div>
