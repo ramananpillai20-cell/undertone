@@ -26,7 +26,6 @@ function Result() {
   if (!season) return null;
   const info = SEASONS[season];
   const vibe = SEASON_VIBES[season] ?? "Your Palette";
-  const teaserSwatches = info.palette.slice(0, 4);
 
   const handleShare = async () => {
     const url = typeof window !== "undefined" ? window.location.origin : "";
