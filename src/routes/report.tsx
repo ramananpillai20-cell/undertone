@@ -255,33 +255,51 @@ function InfoCard({
   );
 }
 
+// ShareCard uses only hex/rgb colors (no oklch, no Tailwind color tokens)
+// because html2canvas cannot parse oklch() and throws
+// "Attempting to parse an unsupported color function 'oklch'".
+const INK = "#3a2e22";
+const CREAM = "#faf5ec";
+const CLAY = "#b96a3d";
+const MUTED = "#8a7a68";
+const BORDER = "#d9cfc0";
+
 const ShareCard = forwardRef<HTMLDivElement, { season: (typeof SEASONS)[string] }>(
   function ShareCard({ season }, ref) {
     return (
       <div
         ref={ref}
-        className="relative w-[280px] overflow-hidden rounded-3xl border border-border"
         style={{
+          width: 280,
           aspectRatio: "9 / 16",
-          background:
-            "linear-gradient(160deg, oklch(0.98 0.01 82), oklch(0.94 0.03 60))",
+          borderRadius: 24,
+          overflow: "hidden",
+          border: `1px solid ${BORDER}`,
+          background: `linear-gradient(160deg, ${CREAM}, #f0e4d1)`,
+          color: INK,
+          fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
         }}
       >
-        <div className="flex h-full flex-col p-6">
-          <p className="text-[10px] tracking-[0.3em] uppercase text-muted-foreground">
+        <div style={{ display: "flex", flexDirection: "column", height: "100%", padding: 24 }}>
+          <p style={{ fontSize: 10, letterSpacing: "0.3em", textTransform: "uppercase", color: MUTED, margin: 0 }}>
             Undertone
           </p>
-          <div className="mt-2">
-            <p className="font-display text-[34px] leading-[1.05]">{season.name}</p>
-            <p className="mt-1 font-display text-sm text-primary">{season.subtitle}</p>
+          <div style={{ marginTop: 8 }}>
+            <p style={{ fontFamily: "Fraunces, ui-serif, Georgia, serif", fontSize: 34, lineHeight: 1.05, margin: 0, color: INK }}>
+              {season.name}
+            </p>
+            <p style={{ fontFamily: "Fraunces, ui-serif, Georgia, serif", fontSize: 14, marginTop: 4, color: CLAY }}>
+              {season.subtitle}
+            </p>
           </div>
 
-          <div className="mt-5 grid grid-cols-5 gap-1.5">
+          <div style={{ marginTop: 20, display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 6 }}>
             {season.palette.map((c) => (
               <div
                 key={c.hex}
-                className="aspect-[2/3] rounded-md"
                 style={{
+                  aspectRatio: "2 / 3",
+                  borderRadius: 6,
                   backgroundColor: c.hex,
                   boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.06)",
                 }}
@@ -289,18 +307,18 @@ const ShareCard = forwardRef<HTMLDivElement, { season: (typeof SEASONS)[string] 
             ))}
           </div>
 
-          <div className="mt-auto space-y-2 text-[11px] leading-snug text-foreground/80">
-            <p>
-              <span className="text-muted-foreground">Statement · </span>
+          <div style={{ marginTop: "auto", fontSize: 11, lineHeight: 1.35, color: INK }}>
+            <p style={{ margin: "0 0 8px 0" }}>
+              <span style={{ color: MUTED }}>Statement · </span>
               {season.statement}
             </p>
-            <p>
-              <span className="text-muted-foreground">Metal · </span>
+            <p style={{ margin: 0 }}>
+              <span style={{ color: MUTED }}>Metal · </span>
               {season.metal}
             </p>
           </div>
 
-          <p className="mt-4 text-[9px] tracking-[0.3em] uppercase text-muted-foreground">
+          <p style={{ marginTop: 16, fontSize: 9, letterSpacing: "0.3em", textTransform: "uppercase", color: MUTED }}>
             undertone · color analysis
           </p>
         </div>
