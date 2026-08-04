@@ -40,9 +40,17 @@ function Report() {
     if (!info || !cardRef.current) return;
     let cancelled = false;
     const run = async () => {
+      const html = document.documentElement;
+      const body = document.body;
+      const prevHtmlBg = html.style.backgroundColor;
+      const prevBodyBg = body.style.backgroundColor;
       try {
         const { default: html2canvas } = await import("html2canvas");
         if (cancelled || !cardRef.current) return;
+        // html2canvas reads html/body background-color, which resolves to an
+        // oklch() token in this app and makes its color parser throw.
+        html.style.backgroundColor = "#faf5ec";
+        body.style.backgroundColor = "#faf5ec";
         const canvas = await html2canvas(cardRef.current, {
           backgroundColor: "#faf5ec",
           scale: 2,
@@ -62,8 +70,12 @@ function Report() {
         setCardReady(true);
       } catch (e) {
         console.error("[share-card] pre-render failed", e);
+      } finally {
+        html.style.backgroundColor = prevHtmlBg;
+        body.style.backgroundColor = prevBodyBg;
       }
     };
+
     const t = setTimeout(run, 200);
     return () => {
       cancelled = true;
