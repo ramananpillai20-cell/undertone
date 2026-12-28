@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Lock, Share2 } from "lucide-react";
-import { SEASONS } from "@/lib/undertone/seasons";
+import { TEASERS } from "@/lib/undertone/teasers";
+import { PRICE_INR } from "@/lib/undertone/pricing";
 import { SEASON_VIBES } from "@/lib/undertone/vibes";
 import { loadSession } from "@/lib/undertone/store";
 
@@ -24,7 +25,7 @@ function Result() {
   }, [navigate]);
 
   if (!season) return null;
-  const info = SEASONS[season];
+  const info = TEASERS[season];
   const vibe = SEASON_VIBES[season] ?? "Your Palette";
 
   const handleShare = async () => {
@@ -58,37 +59,35 @@ function Result() {
         <p className="text-center text-[11px] tracking-[0.3em] uppercase text-muted-foreground">
           Your vibe
         </p>
-        <h1 className="mt-2 text-center font-display text-5xl leading-[1.05]">
-          {vibe}
-        </h1>
-        <p className="mt-4 text-center text-base text-muted-foreground">
-          {info.teaser}
-        </p>
+        <h1 className="mt-2 text-center font-display text-5xl leading-[1.05]">{vibe}</h1>
+        <p className="mt-4 text-center text-base text-muted-foreground">{info.teaser}</p>
 
-        <div className="relative mt-10 aspect-[4/3] overflow-hidden rounded-2xl ring-1 ring-border">
-          <div
-            aria-hidden
-            className="absolute inset-0"
-            style={{
-              background:
-                "linear-gradient(135deg, #E8DFD3 0%, #D8CFC1 25%, #C9BEB0 50%, #BDB2A3 75%, #ADA294 100%)",
-            }}
-          />
-          <div
-            aria-hidden
-            className="absolute inset-0"
-            style={{
-              background:
-                "radial-gradient(circle at 30% 30%, rgba(255,255,255,0.35), transparent 55%), radial-gradient(circle at 75% 70%, rgba(0,0,0,0.12), transparent 55%)",
-            }}
-          />
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="flex items-center gap-2 rounded-full bg-background/85 px-4 py-2 shadow-sm ring-1 ring-border backdrop-blur-sm">
-              <Lock className="h-4 w-4 text-primary" aria-hidden />
-              <span className="text-xs font-medium tracking-wide text-foreground">
-                Locked
-              </span>
-            </div>
+        <div className="mt-10">
+          <p className="text-center text-[11px] font-medium uppercase tracking-[0.25em] text-muted-foreground">
+            Two of your five colors
+          </p>
+          <div className="mt-4 grid grid-cols-5 gap-2">
+            {info.freeColors.map((c) => (
+              <div key={c.hex} className="flex flex-col items-center">
+                <div
+                  className="swatch-block aspect-[3/5] w-full"
+                  style={{ backgroundColor: c.hex }}
+                />
+                <p className="mt-2 text-center text-[10px] leading-tight text-muted-foreground">
+                  {c.name}
+                </p>
+              </div>
+            ))}
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex flex-col items-center">
+                <div className="flex aspect-[3/5] w-full items-center justify-center rounded-xl border border-dashed border-border bg-muted">
+                  <Lock className="h-4 w-4 text-muted-foreground" aria-hidden />
+                </div>
+                <p className="mt-2 text-center text-[10px] leading-tight text-muted-foreground">
+                  Locked
+                </p>
+              </div>
+            ))}
           </div>
         </div>
 
@@ -99,13 +98,8 @@ function Result() {
           <p className="mt-2 text-sm text-muted-foreground">
             Unlock your complete Undertone report.
           </p>
-          <div className="mt-5 flex items-baseline justify-center gap-2">
-            <span className="font-display text-4xl text-primary">₹199</span>
-            <span className="text-lg text-muted-foreground line-through">₹599</span>
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            You save ₹400 (66% off)
-          </p>
+          <p className="mt-5 font-display text-4xl text-primary">₹{PRICE_INR}</p>
+          <p className="mt-1 text-xs text-muted-foreground">One payment. No subscription.</p>
           <button
             onClick={() => navigate({ to: "/unlock" })}
             className="mt-5 inline-flex w-full items-center justify-center rounded-full bg-primary px-5 py-3.5 text-sm font-medium text-primary-foreground transition hover:opacity-95 active:scale-[0.99]"
@@ -121,9 +115,7 @@ function Result() {
           <Share2 className="h-4 w-4" aria-hidden />
           Share with a friend
         </button>
-        {shareMsg && (
-          <p className="mt-2 text-center text-xs text-muted-foreground">{shareMsg}</p>
-        )}
+        {shareMsg && <p className="mt-2 text-center text-xs text-muted-foreground">{shareMsg}</p>}
 
         <p className="mt-auto pt-10 text-center text-[11px] tracking-widest uppercase text-muted-foreground">
           Undertone

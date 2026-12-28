@@ -1,5 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { fetchReport, loadOrder, pay } from "@/lib/undertone/checkout";
+import { PRICE_INR } from "@/lib/undertone/pricing";
 import { loadSession, updateSession } from "@/lib/undertone/store";
 
 export const Route = createFileRoute("/unlock")({
@@ -14,22 +16,50 @@ function Unlock() {
 
   useEffect(() => {
     const s = loadSession();
-    if (!s.season) navigate({ to: "/" });
+    if (!s.season) {
+      navigate({ to: "/" });
+      return;
+    }
     if (s.email) setEmail(s.email);
+    // Already paid for this result (closed tab, lost redirect)? Go straight there.
+    const order = loadOrder();
+    if (order?.season === s.season) {
+      fetchReport(order).then((r) => {
+        if (r.status === "ok") navigate({ to: "/report", search: { order: order.orderId } });
+      });
+    }
   }, [navigate]);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr(null);
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
+    const address = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(address)) {
       setErr("Please enter a valid email");
       return;
     }
+    const s = updateSession({ email: address });
+    if (!s.season || !s.dominant || !s.secondary) {
+      navigate({ to: "/" });
+      return;
+    }
     setLoading(true);
-    // TODO: Razorpay checkout + server-side verify + Resend email.
-    // For now, mark paid locally to unlock the report.
-    updateSession({ email, paid: true });
-    setTimeout(() => navigate({ to: "/report" }), 400);
+    try {
+      const order = await pay({
+        email: address,
+        season: s.season,
+        dominant: s.dominant,
+        secondary: s.secondary,
+      });
+      if (order) {
+        navigate({ to: "/report", search: { order: order.orderId } });
+        return;
+      }
+    } catch (error) {
+      console.error("[checkout]", error);
+      setErr("We couldn't open the payment page. You haven't been charged. Please try again.");
+    }
+    setLoading(false);
   };
 
   return (
@@ -45,7 +75,8 @@ function Unlock() {
         <div className="mt-14">
           <h1 className="font-display text-3xl leading-tight">Unlock your full report</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            We'll email you a copy so you always have it on hand.
+            Your report opens as soon as you pay. We use your email to find your order if you ever
+            need help.
           </p>
         </div>
 
@@ -67,17 +98,16 @@ function Unlock() {
             {err && <p className="mt-2 text-xs text-destructive">{err}</p>}
           </div>
 
-          <div className="rounded-2xl border border-dashed border-border bg-card/50 p-4 text-xs text-muted-foreground">
-            Payment isn't wired up yet — you'll get straight to the full report once you continue. Razorpay (UPI + cards) will slot in here.
-          </div>
-
           <button
             disabled={loading}
             type="submit"
             className="inline-flex w-full items-center justify-center rounded-full bg-primary px-5 py-3.5 text-sm font-medium text-primary-foreground transition hover:opacity-95 active:scale-[0.99] disabled:opacity-60"
           >
-            {loading ? "Unlocking…" : "Continue to my report"}
+            {loading ? "Opening payment…" : `Pay ₹${PRICE_INR} and see my report`}
           </button>
+          <p className="text-center text-xs text-muted-foreground">
+            UPI, cards and netbanking, secured by Razorpay.
+          </p>
         </form>
 
         <p className="mt-auto pt-10 text-center text-[11px] tracking-widest uppercase text-muted-foreground">

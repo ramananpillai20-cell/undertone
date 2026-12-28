@@ -9,26 +9,32 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as UnlockRouteImport } from './routes/unlock'
-import { Route as ResultRouteImport } from './routes/result'
-import { Route as ReportRouteImport } from './routes/report'
-import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as QuizRouteImport } from './routes/quiz'
+import { Route as RefundsRouteImport } from './routes/refunds'
+import { Route as ReportRouteImport } from './routes/report'
+import { Route as ResultRouteImport } from './routes/result'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as UnlockRouteImport } from './routes/unlock'
+import { Route as ApiOrderRouteImport } from './routes/api/order'
+import { Route as ApiReportRouteImport } from './routes/api/report'
 import { Route as DevEngineTraceRouteImport } from './routes/dev.engine-trace'
 
-const UnlockRoute = UnlockRouteImport.update({
-  id: '/unlock',
-  path: '/unlock',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ResultRoute = ResultRouteImport.update({
-  id: '/result',
-  path: '/result',
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ReportRoute = ReportRouteImport.update({
-  id: '/report',
-  path: '/report',
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const QuizRoute = QuizRouteImport.update({
@@ -36,9 +42,39 @@ const QuizRoute = QuizRouteImport.update({
   path: '/quiz',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const RefundsRoute = RefundsRouteImport.update({
+  id: '/refunds',
+  path: '/refunds',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportRoute = ReportRouteImport.update({
+  id: '/report',
+  path: '/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResultRoute = ResultRouteImport.update({
+  id: '/result',
+  path: '/result',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UnlockRoute = UnlockRouteImport.update({
+  id: '/unlock',
+  path: '/unlock',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOrderRoute = ApiOrderRouteImport.update({
+  id: '/api/order',
+  path: '/api/order',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiReportRoute = ApiReportRouteImport.update({
+  id: '/api/report',
+  path: '/api/report',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DevEngineTraceRoute = DevEngineTraceRouteImport.update({
@@ -49,80 +85,128 @@ const DevEngineTraceRoute = DevEngineTraceRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/contact': typeof ContactRoute
+  '/privacy': typeof PrivacyRoute
   '/quiz': typeof QuizRoute
+  '/refunds': typeof RefundsRoute
   '/report': typeof ReportRoute
   '/result': typeof ResultRoute
+  '/terms': typeof TermsRoute
   '/unlock': typeof UnlockRoute
+  '/api/order': typeof ApiOrderRoute
+  '/api/report': typeof ApiReportRoute
   '/dev/engine-trace': typeof DevEngineTraceRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/contact': typeof ContactRoute
+  '/privacy': typeof PrivacyRoute
   '/quiz': typeof QuizRoute
+  '/refunds': typeof RefundsRoute
   '/report': typeof ReportRoute
   '/result': typeof ResultRoute
+  '/terms': typeof TermsRoute
   '/unlock': typeof UnlockRoute
+  '/api/order': typeof ApiOrderRoute
+  '/api/report': typeof ApiReportRoute
   '/dev/engine-trace': typeof DevEngineTraceRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/contact': typeof ContactRoute
+  '/privacy': typeof PrivacyRoute
   '/quiz': typeof QuizRoute
+  '/refunds': typeof RefundsRoute
   '/report': typeof ReportRoute
   '/result': typeof ResultRoute
+  '/terms': typeof TermsRoute
   '/unlock': typeof UnlockRoute
+  '/api/order': typeof ApiOrderRoute
+  '/api/report': typeof ApiReportRoute
   '/dev/engine-trace': typeof DevEngineTraceRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/contact'
+    | '/privacy'
     | '/quiz'
+    | '/refunds'
     | '/report'
     | '/result'
+    | '/terms'
     | '/unlock'
+    | '/api/order'
+    | '/api/report'
     | '/dev/engine-trace'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/quiz' | '/report' | '/result' | '/unlock' | '/dev/engine-trace'
+  to:
+    | '/'
+    | '/contact'
+    | '/privacy'
+    | '/quiz'
+    | '/refunds'
+    | '/report'
+    | '/result'
+    | '/terms'
+    | '/unlock'
+    | '/api/order'
+    | '/api/report'
+    | '/dev/engine-trace'
   id:
     | '__root__'
     | '/'
+    | '/contact'
+    | '/privacy'
     | '/quiz'
+    | '/refunds'
     | '/report'
     | '/result'
+    | '/terms'
     | '/unlock'
+    | '/api/order'
+    | '/api/report'
     | '/dev/engine-trace'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ContactRoute: typeof ContactRoute
+  PrivacyRoute: typeof PrivacyRoute
   QuizRoute: typeof QuizRoute
+  RefundsRoute: typeof RefundsRoute
   ReportRoute: typeof ReportRoute
   ResultRoute: typeof ResultRoute
+  TermsRoute: typeof TermsRoute
   UnlockRoute: typeof UnlockRoute
+  ApiOrderRoute: typeof ApiOrderRoute
+  ApiReportRoute: typeof ApiReportRoute
   DevEngineTraceRoute: typeof DevEngineTraceRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/unlock': {
-      id: '/unlock'
-      path: '/unlock'
-      fullPath: '/unlock'
-      preLoaderRoute: typeof UnlockRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/result': {
-      id: '/result'
-      path: '/result'
-      fullPath: '/result'
-      preLoaderRoute: typeof ResultRouteImport
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/report': {
-      id: '/report'
-      path: '/report'
-      fullPath: '/report'
-      preLoaderRoute: typeof ReportRouteImport
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/quiz': {
@@ -132,11 +216,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QuizRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/refunds': {
+      id: '/refunds'
+      path: '/refunds'
+      fullPath: '/refunds'
+      preLoaderRoute: typeof RefundsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/report': {
+      id: '/report'
+      path: '/report'
+      fullPath: '/report'
+      preLoaderRoute: typeof ReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/result': {
+      id: '/result'
+      path: '/result'
+      fullPath: '/result'
+      preLoaderRoute: typeof ResultRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/unlock': {
+      id: '/unlock'
+      path: '/unlock'
+      fullPath: '/unlock'
+      preLoaderRoute: typeof UnlockRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/order': {
+      id: '/api/order'
+      path: '/api/order'
+      fullPath: '/api/order'
+      preLoaderRoute: typeof ApiOrderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/report': {
+      id: '/api/report'
+      path: '/api/report'
+      fullPath: '/api/report'
+      preLoaderRoute: typeof ApiReportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dev/engine-trace': {
@@ -151,10 +277,16 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ContactRoute: ContactRoute,
+  PrivacyRoute: PrivacyRoute,
   QuizRoute: QuizRoute,
+  RefundsRoute: RefundsRoute,
   ReportRoute: ReportRoute,
   ResultRoute: ResultRoute,
+  TermsRoute: TermsRoute,
   UnlockRoute: UnlockRoute,
+  ApiOrderRoute: ApiOrderRoute,
+  ApiReportRoute: ApiReportRoute,
   DevEngineTraceRoute: DevEngineTraceRoute,
 }
 export const routeTree = rootRouteImport

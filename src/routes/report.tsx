@@ -1,37 +1,43 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { forwardRef, useEffect, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
 import { Share2, Download } from "lucide-react";
-import { SEASONS, traitExplanation } from "@/lib/undertone/seasons";
-import { loadSession, resetSession } from "@/lib/undertone/store";
-import type { Trait } from "@/lib/undertone/types";
+import { fetchReport, loadOrder, type ReportResult } from "@/lib/undertone/checkout";
+import type { SeasonReport } from "@/lib/undertone/seasons.server";
+import { resetSession } from "@/lib/undertone/store";
 
 export const Route = createFileRoute("/report")({
+  validateSearch: (search: Record<string, unknown>): { order?: string } =>
+    typeof search.order === "string" ? { order: search.order } : {},
   component: Report,
 });
 
 function Report() {
   const navigate = useNavigate();
-  const [state, setState] = useState<{
-    season: string;
-    dominant: Trait;
-    secondary: Trait;
-  } | null>(null);
+  const { order: orderId } = Route.useSearch();
+  const [result, setResult] = useState<ReportResult | null>(null);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const cachedRef = useRef<{ blob: Blob; file: File } | null>(null);
   const [, setCardReady] = useState(false);
 
-  useEffect(() => {
-    const s = loadSession();
-    if (!s.season || !s.paid || !s.dominant || !s.secondary) {
+  const load = useCallback(async () => {
+    const saved = loadOrder();
+    const order = orderId && saved?.orderId !== orderId ? { orderId } : saved;
+    if (!order) {
       navigate({ to: "/" });
       return;
     }
-    setState({ season: s.season, dominant: s.dominant, secondary: s.secondary });
-  }, [navigate]);
+    setResult(null);
+    setResult(await fetchReport(order));
+  }, [navigate, orderId]);
 
-  const info = state ? SEASONS[state.season] : null;
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const report = result?.status === "ok" ? result.report : null;
+  const info = report?.season ?? null;
 
   // Pre-render share-card PNG once mounted so click handlers can call
   // navigator.share() with a cached file (browsers block share() when it's
@@ -83,7 +89,41 @@ function Report() {
     };
   }, [info]);
 
-  if (!state || !info) return null;
+  if (!report || !info) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background px-6 text-center">
+        <div className="max-w-sm">
+          <h1 className="font-display text-3xl leading-tight">
+            {!result
+              ? "Opening your report…"
+              : result.status === "not_paid"
+                ? "We can't see a payment for this report yet"
+                : "Your report didn't load"}
+          </h1>
+          {result && (
+            <>
+              <p className="mt-3 text-sm text-muted-foreground">
+                If you've paid, don't pay again. UPI can take a minute to confirm, so check again
+                shortly.
+              </p>
+              <button
+                onClick={() => void load()}
+                className="mt-6 inline-flex w-full items-center justify-center rounded-full bg-primary px-5 py-3.5 text-sm font-medium text-primary-foreground"
+              >
+                Check again
+              </button>
+              <a
+                href="/contact"
+                className="mt-4 inline-block text-xs text-muted-foreground underline"
+              >
+                Get help
+              </a>
+            </>
+          )}
+        </div>
+      </main>
+    );
+  }
 
   const handleShareCard = async () => {
     setBusy(true);
@@ -151,7 +191,7 @@ function Report() {
           <h1 className="mt-2 font-display text-5xl leading-[1.05]">{info.name}</h1>
           <p className="mt-2 font-display text-lg text-primary">{info.subtitle}</p>
           <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
-            {traitExplanation(state.dominant, state.secondary)}
+            {report.explanation}
           </p>
         </header>
 
@@ -206,7 +246,6 @@ function Report() {
             </div>
           </div>
 
-
           <div className="mt-5 flex flex-col gap-3">
             <button
               onClick={handleShareCard}
@@ -224,13 +263,14 @@ function Report() {
               <Download className="h-4 w-4" aria-hidden />
               Download image
             </button>
-            {shareMsg && (
-              <p className="text-center text-xs text-muted-foreground">{shareMsg}</p>
-            )}
+            {shareMsg && <p className="text-center text-xs text-muted-foreground">{shareMsg}</p>}
           </div>
         </section>
 
-        <div className="mt-10 flex flex-col gap-3">
+        <p className="mt-10 text-center text-xs text-muted-foreground">
+          Bookmark this page to come back to your report anytime.
+        </p>
+        <div className="mt-4 flex flex-col gap-3">
           <button
             onClick={() => {
               resetSession();
@@ -258,19 +298,9 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-function InfoCard({
-  title,
-  body,
-  span,
-}: {
-  title: string;
-  body: string;
-  span?: boolean;
-}) {
+function InfoCard({ title, body, span }: { title: string; body: string; span?: boolean }) {
   return (
-    <div
-      className={`rounded-2xl border border-border bg-card p-4 ${span ? "col-span-2" : ""}`}
-    >
+    <div className={`rounded-2xl border border-border bg-card p-4 ${span ? "col-span-2" : ""}`}>
       <p className="text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
         {title}
       </p>
@@ -288,66 +318,99 @@ const CLAY = "#b96a3d";
 const MUTED = "#8a7a68";
 const BORDER = "#d9cfc0";
 
-const ShareCard = forwardRef<HTMLDivElement, { season: (typeof SEASONS)[string] }>(
-  function ShareCard({ season }, ref) {
-    return (
-      <div
-        ref={ref}
-        style={{
-          width: 280,
-          aspectRatio: "9 / 16",
-          borderRadius: 24,
-          overflow: "hidden",
-          border: `1px solid ${BORDER}`,
-          background: `linear-gradient(160deg, ${CREAM}, #f0e4d1)`,
-          color: INK,
-          fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
-        }}
-      >
-        <div style={{ display: "flex", flexDirection: "column", height: "100%", padding: 24 }}>
-          <p style={{ fontSize: 10, letterSpacing: "0.3em", textTransform: "uppercase", color: MUTED, margin: 0 }}>
-            Undertone
+const ShareCard = forwardRef<HTMLDivElement, { season: SeasonReport }>(function ShareCard(
+  { season },
+  ref,
+) {
+  return (
+    <div
+      ref={ref}
+      style={{
+        width: 280,
+        aspectRatio: "9 / 16",
+        borderRadius: 24,
+        overflow: "hidden",
+        border: `1px solid ${BORDER}`,
+        background: `linear-gradient(160deg, ${CREAM}, #f0e4d1)`,
+        color: INK,
+        fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
+      }}
+    >
+      <div style={{ display: "flex", flexDirection: "column", height: "100%", padding: 24 }}>
+        <p
+          style={{
+            fontSize: 10,
+            letterSpacing: "0.3em",
+            textTransform: "uppercase",
+            color: MUTED,
+            margin: 0,
+          }}
+        >
+          Undertone
+        </p>
+        <div style={{ marginTop: 8 }}>
+          <p
+            style={{
+              fontFamily: "Fraunces, ui-serif, Georgia, serif",
+              fontSize: 34,
+              lineHeight: 1.05,
+              margin: 0,
+              color: INK,
+            }}
+          >
+            {season.name}
           </p>
-          <div style={{ marginTop: 8 }}>
-            <p style={{ fontFamily: "Fraunces, ui-serif, Georgia, serif", fontSize: 34, lineHeight: 1.05, margin: 0, color: INK }}>
-              {season.name}
-            </p>
-            <p style={{ fontFamily: "Fraunces, ui-serif, Georgia, serif", fontSize: 14, marginTop: 4, color: CLAY }}>
-              {season.subtitle}
-            </p>
-          </div>
-
-          <div style={{ marginTop: 20, display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 6 }}>
-            {season.palette.map((c) => (
-              <div
-                key={c.hex}
-                style={{
-                  aspectRatio: "2 / 3",
-                  borderRadius: 6,
-                  backgroundColor: c.hex,
-                  boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.06)",
-                }}
-              />
-            ))}
-          </div>
-
-          <div style={{ marginTop: "auto", fontSize: 11, lineHeight: 1.35, color: INK }}>
-            <p style={{ margin: "0 0 8px 0" }}>
-              <span style={{ color: MUTED }}>Statement · </span>
-              {season.statement}
-            </p>
-            <p style={{ margin: 0 }}>
-              <span style={{ color: MUTED }}>Metal · </span>
-              {season.metal}
-            </p>
-          </div>
-
-          <p style={{ marginTop: 16, fontSize: 9, letterSpacing: "0.3em", textTransform: "uppercase", color: MUTED }}>
-            undertone · color analysis
+          <p
+            style={{
+              fontFamily: "Fraunces, ui-serif, Georgia, serif",
+              fontSize: 14,
+              marginTop: 4,
+              color: CLAY,
+            }}
+          >
+            {season.subtitle}
           </p>
         </div>
-      </div>
-    );
-  },
-);
 
+        <div
+          style={{ marginTop: 20, display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 6 }}
+        >
+          {season.palette.map((c) => (
+            <div
+              key={c.hex}
+              style={{
+                aspectRatio: "2 / 3",
+                borderRadius: 6,
+                backgroundColor: c.hex,
+                boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.06)",
+              }}
+            />
+          ))}
+        </div>
+
+        <div style={{ marginTop: "auto", fontSize: 11, lineHeight: 1.35, color: INK }}>
+          <p style={{ margin: "0 0 8px 0" }}>
+            <span style={{ color: MUTED }}>Statement · </span>
+            {season.statement}
+          </p>
+          <p style={{ margin: 0 }}>
+            <span style={{ color: MUTED }}>Metal · </span>
+            {season.metal}
+          </p>
+        </div>
+
+        <p
+          style={{
+            marginTop: 16,
+            fontSize: 9,
+            letterSpacing: "0.3em",
+            textTransform: "uppercase",
+            color: MUTED,
+          }}
+        >
+          undertone · color analysis
+        </p>
+      </div>
+    </div>
+  );
+});

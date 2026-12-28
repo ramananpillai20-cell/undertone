@@ -10,7 +10,6 @@ export type SessionState = {
   secondary: Trait | null;
   season: string | null;
   email: string | null;
-  paid: boolean;
 };
 
 const KEY = "undertone.session.v1";
@@ -23,7 +22,6 @@ const EMPTY: SessionState = {
   secondary: null,
   season: null,
   email: null,
-  paid: false,
 };
 
 export function loadSession(): SessionState {
