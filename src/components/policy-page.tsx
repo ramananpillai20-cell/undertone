@@ -23,10 +23,12 @@ export function PolicyPage({ title, children }: { title: string; children: React
 export function PolicyLinks() {
   return (
     <nav className="mt-10 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+      <a href="/about">About</a>
       <a href="/contact">Contact</a>
       <a href="/terms">Terms</a>
       <a href="/privacy">Privacy</a>
       <a href="/refunds">Refunds</a>
+      <a href="/shipping">Delivery</a>
     </nav>
   );
 }

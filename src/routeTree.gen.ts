@@ -10,12 +10,14 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as ReportRouteImport } from './routes/report'
 import { Route as ResultRouteImport } from './routes/result'
+import { Route as ShippingRouteImport } from './routes/shipping'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as UnlockRouteImport } from './routes/unlock'
 import { Route as ApiOrderRouteImport } from './routes/api/order'
@@ -25,6 +27,11 @@ import { Route as DevEngineTraceRouteImport } from './routes/dev.engine-trace'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -57,6 +64,11 @@ const ResultRoute = ResultRouteImport.update({
   path: '/result',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShippingRoute = ShippingRouteImport.update({
+  id: '/shipping',
+  path: '/shipping',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -85,12 +97,14 @@ const DevEngineTraceRoute = DevEngineTraceRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
   '/privacy': typeof PrivacyRoute
   '/quiz': typeof QuizRoute
   '/refunds': typeof RefundsRoute
   '/report': typeof ReportRoute
   '/result': typeof ResultRoute
+  '/shipping': typeof ShippingRoute
   '/terms': typeof TermsRoute
   '/unlock': typeof UnlockRoute
   '/api/order': typeof ApiOrderRoute
@@ -99,12 +113,14 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
   '/privacy': typeof PrivacyRoute
   '/quiz': typeof QuizRoute
   '/refunds': typeof RefundsRoute
   '/report': typeof ReportRoute
   '/result': typeof ResultRoute
+  '/shipping': typeof ShippingRoute
   '/terms': typeof TermsRoute
   '/unlock': typeof UnlockRoute
   '/api/order': typeof ApiOrderRoute
@@ -114,12 +130,14 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
   '/privacy': typeof PrivacyRoute
   '/quiz': typeof QuizRoute
   '/refunds': typeof RefundsRoute
   '/report': typeof ReportRoute
   '/result': typeof ResultRoute
+  '/shipping': typeof ShippingRoute
   '/terms': typeof TermsRoute
   '/unlock': typeof UnlockRoute
   '/api/order': typeof ApiOrderRoute
@@ -130,12 +148,14 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
     | '/contact'
     | '/privacy'
     | '/quiz'
     | '/refunds'
     | '/report'
     | '/result'
+    | '/shipping'
     | '/terms'
     | '/unlock'
     | '/api/order'
@@ -144,12 +164,14 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
     | '/contact'
     | '/privacy'
     | '/quiz'
     | '/refunds'
     | '/report'
     | '/result'
+    | '/shipping'
     | '/terms'
     | '/unlock'
     | '/api/order'
@@ -158,12 +180,14 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/about'
     | '/contact'
     | '/privacy'
     | '/quiz'
     | '/refunds'
     | '/report'
     | '/result'
+    | '/shipping'
     | '/terms'
     | '/unlock'
     | '/api/order'
@@ -173,12 +197,14 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AboutRoute: typeof AboutRoute
   ContactRoute: typeof ContactRoute
   PrivacyRoute: typeof PrivacyRoute
   QuizRoute: typeof QuizRoute
   RefundsRoute: typeof RefundsRoute
   ReportRoute: typeof ReportRoute
   ResultRoute: typeof ResultRoute
+  ShippingRoute: typeof ShippingRoute
   TermsRoute: typeof TermsRoute
   UnlockRoute: typeof UnlockRoute
   ApiOrderRoute: typeof ApiOrderRoute
@@ -193,6 +219,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -237,6 +270,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResultRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/shipping': {
+      id: '/shipping'
+      path: '/shipping'
+      fullPath: '/shipping'
+      preLoaderRoute: typeof ShippingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -277,12 +317,14 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AboutRoute: AboutRoute,
   ContactRoute: ContactRoute,
   PrivacyRoute: PrivacyRoute,
   QuizRoute: QuizRoute,
   RefundsRoute: RefundsRoute,
   ReportRoute: ReportRoute,
   ResultRoute: ResultRoute,
+  ShippingRoute: ShippingRoute,
   TermsRoute: TermsRoute,
   UnlockRoute: UnlockRoute,
   ApiOrderRoute: ApiOrderRoute,
