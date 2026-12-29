@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PolicyPage } from "@/components/policy-page";
 import { PRICE_INR } from "@/lib/undertone/pricing";
-import { BUSINESS_NAME, SUPPORT_EMAIL } from "@/lib/undertone/site";
+import { SUPPORT_EMAIL } from "@/lib/undertone/site";
 
 export const Route = createFileRoute("/terms")({
   head: () => ({ meta: [{ title: "Terms | Undertone" }] }),
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/terms")({
 function Page() {
   return (
     <PolicyPage title="Terms of use">
-      <p>Undertone is run by {BUSINESS_NAME}. By using it, you agree to these terms.</p>
+      <p>By using Undertone, you agree to these terms.</p>
       <p>
         The quiz is free. The full report is a digital product that costs ₹{PRICE_INR}, paid once.
         It opens in your browser right after payment. Nothing is shipped.

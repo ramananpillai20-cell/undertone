@@ -1,3 +1,2 @@
-// Shown on the contact and policy pages. Both must be filled in before launch.
-export const BUSINESS_NAME = "";
-export const SUPPORT_EMAIL = "";
+// Shown on the contact and policy pages.
+export const SUPPORT_EMAIL = "findyourundertone@outlook.com";
